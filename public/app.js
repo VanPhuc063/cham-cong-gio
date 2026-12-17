@@ -226,7 +226,7 @@ function tick() {
     $('#selInfo').textContent = `Đã chọn ${T.sel.size}/${total} người`;
     $('#selTotal').textContent = `${hm(selMs)} · ${vnd(selMoney)}`;
   } else {
-    $('#selInfo').textContent = `Tổng tất cả (${total} người). Tích chọn để tính riêng.`;
+    $('#selInfo').textContent = `Tất cả ${total} người`;
     $('#selTotal').textContent = `${hm(allMs)} · ${vnd(allMoney)}`;
   }
   const all = $('#checkAll');
@@ -439,7 +439,7 @@ function reportTotals() {
   const ms = picked.reduce((a, e) => a + e.ms, 0);
   const money = picked.reduce((a, e) => a + e.money, 0);
   const period = R.from === R.to ? dmy(fromKey(R.from)) : `${dmy(fromKey(R.from))} đến ${dmy(fromKey(R.to))}`;
-  $('#rSelInfo').textContent = R.sel.size ? `Đã chọn ${R.sel.size}/${emps.length} người · ${period}` : `Tổng tất cả (${emps.length} người) · ${period}`;
+  $('#rSelInfo').textContent = R.sel.size ? `Đã chọn ${R.sel.size}/${emps.length} người · ${period}` : `Tất cả ${emps.length} người · ${period}`;
   $('#rSelTotal').textContent = `${hm(ms)} · ${vnd(money)}`;
   $('#exportBtn').textContent = R.sel.size ? `Xuất Excel (${R.sel.size} người)` : 'Xuất Excel';
   const all = $('#rCheckAll');
@@ -509,7 +509,7 @@ async function loadStaff() {
         .map(
           (e) => `<form class="row srow ${e.active ? '' : 'off'}" data-id="${e.id}">
         <input name="name" value="${esc(e.name)}" aria-label="Tên" maxlength="80" required>
-        <input name="rate" value="${e.rate ?? ''}" inputmode="numeric" placeholder="Mặc định (${vnd(def)})" aria-label="Đơn giá riêng">
+        <input name="rate" value="${e.rate ?? ''}" inputmode="numeric" placeholder="Mặc định ${vnd(def)}" aria-label="Đơn giá riêng">
         <span class="muted small">${e.active ? 'Đang theo dõi' : 'Đã ngừng'}</span>
         <div class="btns">
           <button type="submit">Lưu</button>

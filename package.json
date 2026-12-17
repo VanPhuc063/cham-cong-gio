@@ -2,7 +2,7 @@
   "name": "cham-cong-gio",
   "version": "1.0.0",
   "private": true,
-  "description": "Chấm công theo giờ: web + bot Telegram, tính tiền theo đơn giá mỗi giờ",
+  "description": "Tính tiền theo giờ: web + bot Telegram, tính tiền theo đơn giá mỗi giờ",
   "type": "module",
   "engines": {
     "node": ">=20"

@@ -1,4 +1,4 @@
-# Chấm công theo giờ
+# Tính tiền theo giờ
 
 Web và bot Telegram để bấm **Vào ca / Ra ca** cho nhân viên và tự tính tiền theo đơn giá mỗi giờ.
 Hai bên dùng chung một dữ liệu: bấm trên bot thì web cập nhật theo, và ngược lại.
