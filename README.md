@@ -107,4 +107,4 @@ npm start
 | `src/app.js` | Các API, đăng nhập, webhook Telegram, xuất Excel |
 | `src/store.js` | Đọc/ghi dữ liệu, tính giờ và tiền |
 | `src/bot.js` | Bot Telegram |
-| `server.js` | Máy chủ để chạy trên máy |
+| `dev-server.js` | Máy chủ để chạy trên máy (Vercel không dùng file này) |

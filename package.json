@@ -5,10 +5,10 @@
   "description": "Tính tiền theo giờ: web + bot Telegram, tính tiền theo đơn giá mỗi giờ",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "scripts": {
-    "start": "node server.js"
+    "start": "node dev-server.js"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0"
