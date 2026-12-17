@@ -162,9 +162,10 @@
   <!-- Sửa phiên -->
   <dialog id="dlgSession">
     <form id="sessionForm">
-      <h2>Sửa giờ: <span id="sName"></span></h2>
+      <h2>Sửa lượt: <span id="sName"></span></h2>
       <label class="field"><span>Giờ vào</span><input type="datetime-local" id="sStart" required></label>
       <label class="field"><span>Giờ ra</span><input type="datetime-local" id="sEnd"></label>
+      <label class="field"><span>Đơn giá lượt này (đồng/giờ)</span><input id="sRate" inputmode="numeric" placeholder="Ví dụ 230000 hoặc 230k" required></label>
       <p class="muted small" id="sHint"></p>
       <p class="error" id="sError"></p>
       <div class="dlg-actions">

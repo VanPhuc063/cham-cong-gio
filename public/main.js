@@ -374,7 +374,10 @@ function openSession(name, s) {
   $('#sName').textContent = name;
   $('#sStart').value = toLocalInput(s.startAt);
   $('#sEnd').value = s.open ? '' : toLocalInput(s.endAt);
-  $('#sHint').textContent = s.open ? 'Để trống giờ ra nếu nhân viên vẫn đang làm.' : `Đơn giá của lượt này: ${vnd(s.rate)}/giờ.`;
+  $('#sRate').value = s.rate;
+  $('#sHint').textContent = s.open
+    ? 'Để trống giờ ra nếu nhân viên vẫn đang làm. Đổi đơn giá ở đây chỉ áp dụng cho lượt này.'
+    : 'Đổi đơn giá ở đây chỉ áp dụng cho lượt này, không đổi giá của nhân viên.';
   $('#sError').textContent = '';
   dlgS.showModal();
 }
@@ -383,9 +386,9 @@ $('#sessionForm').addEventListener('submit', async (ev) => {
   const startAt = new Date($('#sStart').value).getTime();
   const endAt = $('#sEnd').value ? new Date($('#sEnd').value).getTime() : null;
   try {
-    await api('PATCH', `/api/sessions/${editing.id}`, { startAt, endAt });
+    const s = await api('PATCH', `/api/sessions/${editing.id}`, { startAt, endAt, rate: $('#sRate').value.trim() });
     dlgS.close();
-    toast('Đã lưu giờ mới');
+    toast(s.open ? `Đã lưu · ${vnd(s.rate)}/giờ` : `Đã lưu · ${hm(s.ms)} × ${vnd(s.rate)}/giờ = ${vnd(s.money)}`);
     reloadCurrent();
   } catch (e) {
     $('#sError').textContent = e.message;

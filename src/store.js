@@ -294,7 +294,7 @@ export class Store {
     throw new UserError('Thao tác không hợp lệ');
   }
 
-  async updateSession(id, { startAt, endAt }, now = Date.now()) {
+  async updateSession(id, { startAt, endAt, rate }, now = Date.now()) {
     const s = await this.session(id, now);
     if (!s) throw new UserError('Không tìm thấy lượt chấm công');
     if (!Number.isFinite(startAt)) throw new UserError('Giờ vào không hợp lệ');
@@ -307,7 +307,8 @@ export class Store {
     } else if (!s.open) {
       throw new UserError('Nhập giờ ra');
     }
-    await this.exec('UPDATE sessions SET start_at = ?, end_at = ? WHERE id = ?', [startAt, endAt ?? null, s.id]);
+    const newRate = rate == null ? s.rate : checkRate(rate);
+    await this.exec('UPDATE sessions SET start_at = ?, end_at = ?, rate = ? WHERE id = ?', [startAt, endAt ?? null, newRate, s.id]);
     return this.session(s.id, now);
   }
 

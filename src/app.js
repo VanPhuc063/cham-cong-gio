@@ -191,7 +191,7 @@ async function route(req, res, url, p) {
   }
   if (M === 'PATCH' && m(/^\/api\/sessions\/(\d+)$/)) {
     const b = await readJson(req);
-    return send(res, 200, await store.updateSession(Number(mm[1]), { startAt: Number(b.startAt), endAt: b.endAt == null ? null : Number(b.endAt) }));
+    return send(res, 200, await store.updateSession(Number(mm[1]), { startAt: Number(b.startAt), endAt: b.endAt == null ? null : Number(b.endAt), rate: b.rate == null || b.rate === '' ? null : rateFromBody(b.rate) }));
   }
   if (M === 'DELETE' && m(/^\/api\/sessions\/(\d+)$/)) return send(res, 200, await store.deleteSession(Number(mm[1])));
   if (M === 'GET' && p === '/api/report') {
