@@ -114,6 +114,7 @@ export function createBot(store, { token, allowedIds }) {
       '',
       'Không khôi phục lại được, báo cáo cũ cũng mất phần của người này.',
     ];
+    if (await store.openSession(id)) lines.push(`${esc(e.name)} đang trong ca, ca này cũng bị xoá và không tính tiền.`);
     if (e.active) lines.push('Nếu chỉ muốn ẩn khỏi danh sách, dùng nút Ngừng theo dõi trên web.');
     return {
       text: lines.join('\n'),
@@ -288,7 +289,7 @@ export function createBot(store, { token, allowedIds }) {
   async function handleUpdate(update) {
     const from = update.message?.from || update.callback_query?.from;
     if (!from) return;
-    if (!allowed.has(String(from.id))) {
+    if (!allowed.has(String(from.id)) && !(await store.botUsers()).some((u) => u.id === String(from.id))) {
       if (update.callback_query) return call('answerCallbackQuery', { callback_query_id: update.callback_query.id, text: 'Bạn chưa có quyền dùng bot này' });
       return sendView(update.message.chat.id, {
         text: `Bạn chưa có quyền dùng bot này.\nID Telegram của bạn: <code>${from.id}</code>\nGửi ID này cho quản lý để được thêm vào danh sách.`,
@@ -326,7 +327,7 @@ export function createBot(store, { token, allowedIds }) {
     }
   }
 
-  return { call, handleUpdate, setupWebhook, applyProfile, allowedCount: allowed.size };
+  return { call, handleUpdate, setupWebhook, applyProfile, allowedIds: [...allowed], allowedCount: allowed.size };
 }
 
 // Chỉ dùng khi chạy trên máy mà không có địa chỉ https (TELEGRAM_POLLING=1).

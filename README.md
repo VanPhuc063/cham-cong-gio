@@ -25,7 +25,7 @@ App tự tạo bảng ở lần chạy đầu, không cần làm gì thêm.
 ### Bước 2: Tạo bot Telegram (nếu muốn dùng bot)
 
 1. Trên Telegram, nhắn **@BotFather**, gõ `/newbot`, đặt tên. Chép token → đây là `TELEGRAM_BOT_TOKEN`.
-2. `TELEGRAM_ALLOWED_IDS` là ID Telegram của những người được dùng bot, cách nhau bằng dấu phẩy.
+2. `TELEGRAM_ALLOWED_IDS` là ID Telegram của những người được dùng bot, cách nhau bằng dấu phẩy. Sau này có thể cấp thêm người ngay trên trang **Nhân viên và giá**, mục **Người được dùng bot**, không cần sửa biến này.
    Chưa biết ID: cứ để trống lúc đầu, sau khi kết nối bot (bước 4) nhắn bất kỳ gì cho bot, bot trả lời ID của bạn.
 
 ### Bước 3: Đưa code lên Vercel

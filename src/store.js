@@ -192,6 +192,38 @@ export class Store {
     return this.employee(emp.id);
   }
 
+  // ---------- Người được dùng bot (ngoài TELEGRAM_ALLOWED_IDS) ----------
+  async botUsers() {
+    const [rs] = await this.read([{ sql: 'SELECT value FROM settings WHERE key = ?', args: ['bot_users'] }]);
+    try {
+      return rs.rows.length ? JSON.parse(rs.rows[0].value) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async #saveBotUsers(list) {
+    await this.exec('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', ['bot_users', JSON.stringify(list)]);
+  }
+
+  async addBotUser(id, name = '') {
+    id = String(id ?? '').replace(/\s+/g, '');
+    if (!/^\d{4,15}$/.test(id)) throw new UserError('ID Telegram là một dãy số, ví dụ 8932006565');
+    name = String(name ?? '').trim().slice(0, 60);
+    const list = (await this.botUsers()).filter((u) => u.id !== id);
+    list.push({ id, name });
+    await this.#saveBotUsers(list);
+    return { id, name };
+  }
+
+  async removeBotUser(id) {
+    const list = await this.botUsers();
+    const next = list.filter((u) => u.id !== String(id));
+    if (next.length === list.length) throw new UserError('Không tìm thấy ID này');
+    await this.#saveBotUsers(next);
+    return { ok: true };
+  }
+
   async sessionCount(employeeId) {
     const [r] = await this.read([{ sql: 'SELECT COUNT(*) AS n FROM sessions WHERE employee_id = ?', args: [Number(employeeId)] }]);
     return Number(r.rows[0].n);
@@ -201,7 +233,6 @@ export class Store {
   async deleteEmployee(id) {
     const emp = await this.employee(id);
     if (!emp) throw new UserError('Không tìm thấy nhân viên');
-    if (await this.openSession(emp.id)) throw new UserError(`${emp.name} đang trong ca. Bấm Ra ca trước khi xoá.`);
     const [s] = await this.write([
       { sql: 'DELETE FROM sessions WHERE employee_id = ?', args: [emp.id] },
       { sql: 'DELETE FROM employees WHERE id = ?', args: [emp.id] },

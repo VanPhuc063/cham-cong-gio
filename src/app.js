@@ -203,6 +203,16 @@ async function route(req, res, url, p) {
     const ids = (url.searchParams.get('ids') || '').split(',').filter(Boolean).map(Number);
     return sendXlsx(res, await store.report(from, to), ids);
   }
+  if (M === 'GET' && p === '/api/bot-users') {
+    const fixed = (process.env.TELEGRAM_ALLOWED_IDS || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const extra = (await store.botUsers()).filter((u) => !fixed.includes(u.id));
+    return send(res, 200, { users: [...fixed.map((id) => ({ id, name: '', fixed: true })), ...extra] });
+  }
+  if (M === 'POST' && p === '/api/bot-users') {
+    const b = await readJson(req);
+    return send(res, 201, await store.addBotUser(b.id, b.name));
+  }
+  if (M === 'DELETE' && m(/^\/api\/bot-users\/(\d+)$/)) return send(res, 200, await store.removeBotUser(mm[1]));
   if (M === 'GET' && p === '/api/telegram/status') return send(res, 200, await telegramStatus());
   if (M === 'POST' && p === '/api/telegram/setup') return send(res, 200, await telegramSetup(req));
   return send(res, 404, { error: 'Không tìm thấy' });
@@ -240,7 +250,7 @@ async function telegramStatus() {
       webhookUrl: info.url || '',
       pending: info.pending_update_count || 0,
       lastError: info.last_error_message || '',
-      allowedCount: bot.allowedCount,
+      allowedCount: new Set([...bot.allowedIds, ...(await (await getStore()).botUsers()).map((u) => u.id)]).size,
     };
   } catch (err) {
     return { configured: true, error: `Không kết nối được Telegram: ${err.message}` };

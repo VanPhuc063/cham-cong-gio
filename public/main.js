@@ -154,7 +154,7 @@ function renderToday() {
       const sess = e.sessions
         .map(
           (s) => `<div class="sess"><span class="t">${clockStr(s.startAt)} → ${s.open ? 'đang làm' : clockStr(s.endAt)}
-            · <span data-sms="${s.id}">${hm(s.ms)}</span> · ${vnd(s.rate)}/giờ</span>
+            · <span data-sms="${s.id}">${hm(s.ms)}</span> × ${vnd(s.rate)}/giờ = <b class="smoney" data-smoney="${s.id}">${vnd(s.open ? moneyOf(s.ms, s.rate) : s.money ?? moneyOf(s.ms, s.rate))}</b></span>
             <button data-edit="${s.id}">Sửa</button></div>`,
         )
         .join('');
@@ -162,6 +162,7 @@ function renderToday() {
         <label class="chk"><input type="checkbox" data-sel ${T.sel.has(e.id) ? 'checked' : ''} aria-label="Chọn ${esc(e.name)}"></label>
         <button class="name" data-detail title="Xem các lượt trong ngày"><b>${esc(e.name)}</b><small>${e.active ? rate : 'đã ngừng theo dõi'}</small></button>
         <div class="status"></div>
+        <button class="del" data-quick-del title="Xoá nhân viên" aria-label="Xoá ${esc(e.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
         <div class="amount num"><b></b><small></small></div>
         ${isToday() && e.active ? '<button class="clock"></button>' : '<span></span>'}
         <div class="detail" ${T.open.has(e.id) ? '' : 'hidden'}>${sess || '<p class="muted small">Chưa có lượt nào trong ngày.</p>'}</div>
@@ -211,6 +212,8 @@ function tick() {
       if (!s.open) continue;
       const el = row.querySelector(`[data-sms="${s.id}"]`);
       if (el) el.textContent = hm(n - s.startAt);
+      const mo = row.querySelector(`[data-smoney="${s.id}"]`);
+      if (mo) mo.textContent = vnd(moneyOf(Math.max(0, n - s.startAt), s.rate));
     }
     const btn = row.querySelector('.clock');
     if (btn && !btn.disabled) {
@@ -247,6 +250,20 @@ $('#todayRows').addEventListener('click', async (ev) => {
   }
   const edit = ev.target.closest('[data-edit]');
   if (edit) return openSession(emp.name, emp.sessions.find((s) => s.id === Number(edit.dataset.edit)));
+
+  if (ev.target.closest('[data-quick-del]')) {
+    const note = emp.openSession ? `\n\n${emp.name} đang trong ca, ca này cũng bị xoá và không tính tiền.` : '';
+    if (!confirm(`Xoá ${emp.name} và toàn bộ giờ làm đã ghi của người này?${note}\n\nKhông khôi phục lại được.`)) return;
+    try {
+      const r = await api('DELETE', `/api/employees/${id}`);
+      T.sel.delete(id);
+      toast(r.sessions ? `Đã xoá ${r.name} và ${r.sessions} lượt chấm công` : `Đã xoá ${r.name}`);
+      loadToday();
+    } catch (e) {
+      toast(e.message);
+    }
+    return;
+  }
 
   const btn = ev.target.closest('.clock');
   if (btn) {
@@ -503,6 +520,7 @@ async function loadStaff() {
   const [{ defaultRate: def }, { employees }] = await Promise.all([api('GET', '/api/settings'), api('GET', '/api/employees?all=1')]);
   defaultRate = def;
   loadBotStatus();
+  loadBotUsers();
   if (document.activeElement !== $('#defaultRate')) $('#defaultRate').value = def ? def : '';
   $('#staffRows').innerHTML = employees.length
     ? employees
@@ -591,7 +609,7 @@ function renderBot(st) {
     el.textContent = st.error;
     return;
   }
-  const who = st.allowedCount ? `${st.allowedCount} người được dùng` : 'chưa có ai trong TELEGRAM_ALLOWED_IDS';
+  const who = st.allowedCount ? `${st.allowedCount} người được dùng` : 'chưa cấp quyền cho ai';
   if (st.webhookUrl && st.webhookUrl.endsWith('/api/telegram')) {
     el.textContent = `Đã kết nối @${st.username} · ${who}${st.lastError ? ` · Lỗi gần nhất: ${st.lastError}` : ''}`;
     b.textContent = 'Kết nối lại';
@@ -601,6 +619,47 @@ function renderBot(st) {
   }
   b.hidden = false;
 }
+async function loadBotUsers() {
+  try {
+    const { users } = await api('GET', '/api/bot-users');
+    $('#botUsers').innerHTML = users.length
+      ? users
+          .map(
+            (u) => `<li><span><b>${esc(u.name || (u.fixed ? 'Cài sẵn' : 'Không tên'))}</b> <code>${esc(u.id)}</code></span>${
+              u.fixed ? '<small class="muted">cài trên Vercel</small>' : `<button type="button" class="danger" data-rm-user="${esc(u.id)}">Bỏ quyền</button>`
+            }</li>`,
+          )
+          .join('')
+      : '<li class="muted small">Chưa cấp quyền cho ai.</li>';
+  } catch (e) {
+    $('#botUsers').innerHTML = `<li class="muted small">${esc(e.message)}</li>`;
+  }
+}
+$('#botUserForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const f = ev.target;
+  try {
+    const u = await api('POST', '/api/bot-users', { id: f.elements.uid.value, name: f.elements.uname.value });
+    f.reset();
+    toast(`Đã cho ${u.name || u.id} dùng bot. Người đó nhắn /menu để bắt đầu.`);
+    loadBotUsers();
+    loadBotStatus();
+  } catch (e) {
+    toast(e.message);
+  }
+});
+$('#botUsers').addEventListener('click', async (ev) => {
+  const b = ev.target.closest('[data-rm-user]');
+  if (!b || !confirm('Bỏ quyền dùng bot của người này?')) return;
+  try {
+    await api('DELETE', `/api/bot-users/${encodeURIComponent(b.dataset.rmUser)}`);
+    toast('Đã bỏ quyền');
+    loadBotUsers();
+    loadBotStatus();
+  } catch (e) {
+    toast(e.message);
+  }
+});
 async function loadBotStatus() {
   try {
     renderBot(await api('GET', '/api/telegram/status'));
