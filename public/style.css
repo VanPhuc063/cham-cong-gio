@@ -165,6 +165,7 @@ nav a { padding: 6px 12px; border-radius: 8px; color: #c7d2fe; text-decoration: 
 nav a.active { background: rgba(255,255,255,.16); color: #fff; font-weight: 600; }
 
 main { max-width: 960px; margin: 0 auto; padding: 24px 16px 120px; }
+.site-foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); text-align: center; font-size: 12px; letter-spacing: .04em; color: var(--muted); }
 .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
