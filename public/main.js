@@ -155,7 +155,7 @@ function renderToday() {
         .map(
           (s) => `<div class="sess"><span class="t">${clockStr(s.startAt)} → ${s.open ? 'đang làm' : clockStr(s.endAt)}
             · <span data-sms="${s.id}">${hm(s.ms)}</span> × ${vnd(s.rate)}/giờ = <b class="smoney" data-smoney="${s.id}">${vnd(s.open ? moneyOf(s.ms, s.rate) : s.money ?? moneyOf(s.ms, s.rate))}</b></span>
-            <button data-edit="${s.id}">Sửa</button></div>`,
+            <button class="sm" data-edit="${s.id}">Sửa</button></div>`,
         )
         .join('');
       return `<div class="row" data-id="${e.id}">
@@ -409,7 +409,11 @@ $('#sDelete').addEventListener('click', async () => {
 // ---------- BÁO CÁO ----------
 const R = { from: dkey(), to: dkey(), data: null, sel: new Set(), open: new Set() };
 
+function markRange(kind) {
+  document.querySelectorAll('[data-range]').forEach((x) => x.classList.toggle('on', x.dataset.range === kind));
+}
 function setRange(kind) {
+  markRange(kind);
   const today = dkey();
   const d = new Date();
   if (kind === 'today') [R.from, R.to] = [today, today];
@@ -435,7 +439,7 @@ function renderReport() {
       const byDay = e.sessions
         .map(
           (s) => `<div class="sess"><span class="t">${dmy(s.startAt)} · ${clockStr(s.startAt)} → ${s.open ? 'đang làm' : clockStr(s.endAt)}
-            · ${hm(s.ms)} · ${vnd(s.rate)}/giờ · <b>${vnd(s.money)}</b></span><button data-edit="${s.id}">Sửa</button></div>`,
+            · ${hm(s.ms)} · ${vnd(s.rate)}/giờ · <b>${vnd(s.money)}</b></span><button class="sm" data-edit="${s.id}">Sửa</button></div>`,
         )
         .join('');
       return `<div class="row rrow" data-id="${e.id}">
@@ -505,6 +509,7 @@ for (const id of ['#rFrom', '#rTo']) {
     if (!f || !t) return;
     if (f > t) return toast('Ngày bắt đầu phải trước ngày kết thúc');
     [R.from, R.to] = [f, t];
+    markRange(null);
     loadReport().catch((e) => toast(e.message));
   });
 }
@@ -533,9 +538,9 @@ async function loadStaff() {
         <input name="rate" value="${e.rate ?? ''}" inputmode="numeric" placeholder="Mặc định ${vnd(def)}" aria-label="Đơn giá riêng">
         <span class="muted small">${e.active ? 'Đang theo dõi' : 'Đã ngừng'}</span>
         <div class="btns">
-          <button type="submit">Lưu</button>
+          <button type="submit" class="soft">Lưu</button>
           <button type="button" data-active="${e.active ? 0 : 1}">${e.active ? 'Ngừng theo dõi' : 'Khôi phục'}</button>
-          <button type="button" class="danger" data-del>Xoá</button>
+          <button type="button" class="danger soft-danger" data-del>Xoá</button>
         </div>
       </form>`,
         )
@@ -629,7 +634,7 @@ async function loadBotUsers() {
       ? users
           .map(
             (u) => `<li><span><b>${esc(u.name || (u.fixed ? 'Cài sẵn' : 'Không tên'))}</b> <code>${esc(u.id)}</code></span>${
-              u.fixed ? '<small class="muted">cài trên Vercel</small>' : `<button type="button" class="danger" data-rm-user="${esc(u.id)}">Bỏ quyền</button>`
+              u.fixed ? '<small class="muted">cài trên Vercel</small>' : `<button type="button" class="sm danger" data-rm-user="${esc(u.id)}">Bỏ quyền</button>`
             }</li>`,
           )
           .join('')

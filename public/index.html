@@ -78,7 +78,7 @@
         <label>Từ <input type="date" id="rFrom"></label>
         <label>Đến <input type="date" id="rTo"></label>
         <div class="chips">
-          <button data-range="today">Hôm nay</button>
+          <button data-range="today" class="on">Hôm nay</button>
           <button data-range="yesterday">Hôm qua</button>
           <button data-range="7">7 ngày</button>
           <button data-range="month">Tháng này</button>
@@ -96,7 +96,7 @@
       <div class="totalbar">
         <span id="rSelInfo">Tổng tất cả</span>
         <b id="rSelTotal">0h00 · 0đ</b>
-        <button id="exportBtn">Xuất Excel</button>
+        <button id="exportBtn" class="light">Xuất Excel</button>
       </div>
     </section>
 
@@ -120,7 +120,7 @@
           <b>Bot Telegram</b>
           <p class="muted small" id="botStatus">Đang kiểm tra…</p>
         </div>
-        <button id="botSetup" hidden>Kết nối bot</button>
+        <button id="botSetup" class="soft" hidden>Kết nối bot</button>
         <div class="bot-users">
           <b class="small">Người được dùng bot</b>
           <ul id="botUsers"></ul>
