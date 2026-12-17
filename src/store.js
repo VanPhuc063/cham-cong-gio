@@ -194,16 +194,38 @@ export class Store {
   }
 
   // ---------- Link chấm công (chỉ Vào/Ra, không cần đăng nhập) ----------
-  async clockToken({ create = true } = {}) {
-    const [rs] = await this.read([{ sql: 'SELECT value FROM settings WHERE key = ?', args: ['clock_token'] }]);
-    if (rs.rows.length) return String(rs.rows[0].value);
-    return create ? this.rotateClockToken() : '';
+  // Link chung (mọi nhân viên) lưu ở 'clock_token'; link riêng của một người ở 'clock_token:<id>'.
+  static #clockKey(employeeId) {
+    return employeeId ? `clock_token:${Number(employeeId)}` : 'clock_token';
   }
 
-  async rotateClockToken() {
+  async clockToken({ employeeId = null, create = true } = {}) {
+    const [rs] = await this.read([{ sql: 'SELECT value FROM settings WHERE key = ?', args: [Store.#clockKey(employeeId)] }]);
+    if (rs.rows.length) return String(rs.rows[0].value);
+    return create ? this.rotateClockToken(employeeId) : '';
+  }
+
+  async rotateClockToken(employeeId = null) {
+    if (employeeId && !(await this.employee(employeeId))) throw new UserError('Không tìm thấy nhân viên');
     const token = randomBytes(24).toString('base64url');
-    await this.exec('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', ['clock_token', token]);
+    await this.exec('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [
+      Store.#clockKey(employeeId),
+      token,
+    ]);
     return token;
+  }
+
+  // Mã này mở được ai: { all: true } với link chung, { employeeId } với link riêng, null nếu không hợp lệ.
+  async clockScope(key) {
+    if (!/^[A-Za-z0-9_-]{20,64}$/.test(key)) return null;
+    const [rs] = await this.read([
+      { sql: "SELECT key FROM settings WHERE (key = 'clock_token' OR key LIKE 'clock_token:%') AND value = ?", args: [key] },
+    ]);
+    if (!rs.rows.length) return null;
+    const k = String(rs.rows[0].key);
+    if (k === 'clock_token') return { all: true };
+    const emp = await this.employee(Number(k.slice('clock_token:'.length)));
+    return emp ? { employeeId: emp.id } : null;
   }
 
   // ---------- Người được dùng bot (ngoài TELEGRAM_ALLOWED_IDS) ----------
@@ -250,6 +272,7 @@ export class Store {
     const [s] = await this.write([
       { sql: 'DELETE FROM sessions WHERE employee_id = ?', args: [emp.id] },
       { sql: 'DELETE FROM employees WHERE id = ?', args: [emp.id] },
+      { sql: 'DELETE FROM settings WHERE key = ?', args: [`clock_token:${emp.id}`] },
     ]);
     return { ok: true, name: emp.name, sessions: s.rowsAffected };
   }

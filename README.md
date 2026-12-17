@@ -67,6 +67,8 @@ App tự tạo bảng ở lần chạy đầu, không cần làm gì thêm.
 
 Ở trang **Nhân viên và giá**, mục **Link chấm công**, bấm **Sao chép** rồi gửi link cho người phụ trách chấm công. Mở link là bấm được **Vào ca / Ra ca** ngay, không cần mật khẩu. Người đó không thấy giá, tiền, báo cáo và không thêm, sửa, xoá được gì. Nếu link bị lộ hoặc người đó nghỉ, bấm **Đổi link mới**: link cũ hết tác dụng ngay.
 
+Muốn mỗi người tự chấm công cho mình: ở ô **Link cho**, chọn tên (ví dụ Phương) rồi sao chép link. Link đó chỉ hiện và chỉ bấm được Vào/Ra của Phương. Đổi link của một người không ảnh hưởng link chung hay link của người khác. Xoá nhân viên thì link riêng của người đó cũng hết tác dụng.
+
 **Trên bot**
 
 | Lệnh | Việc |

@@ -68,7 +68,12 @@ function render() {
   const emps = S.data.employees;
   $('#msg').hidden = true;
   if (!emps.length) return showMessage('<p><b>Chưa có nhân viên nào</b></p><p class="muted">Quản lý cần thêm nhân viên trước.</p>');
-  $('#search').hidden = emps.length < 8;
+  $('#search').hidden = S.data.single || emps.length < 8;
+  // Link riêng: tiêu đề ghi tên người đó cho dễ nhận ra.
+  if (S.data.single) {
+    $('h1').textContent = emps[0].name;
+    document.title = `Chấm công · ${emps[0].name}`;
+  }
   const q = $('#search').value.trim().toLowerCase();
   $('#list').innerHTML = emps
     .filter((e) => !q || e.name.toLowerCase().includes(q))

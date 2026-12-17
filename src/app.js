@@ -204,8 +204,15 @@ async function route(req, res, url, p) {
     const ids = (url.searchParams.get('ids') || '').split(',').filter(Boolean).map(Number);
     return sendXlsx(res, await store.report(from, to), ids);
   }
-  if (M === 'GET' && p === '/api/clock-link') return send(res, 200, { token: await store.clockToken() });
-  if (M === 'POST' && p === '/api/clock-link/rotate') return send(res, 200, { token: await store.rotateClockToken() });
+  if (M === 'GET' && p === '/api/clock-link') {
+    const id = Number(url.searchParams.get('employee')) || null;
+    if (id && !(await store.employee(id))) throw new UserError('Không tìm thấy nhân viên');
+    return send(res, 200, { token: await store.clockToken({ employeeId: id }) });
+  }
+  if (M === 'POST' && p === '/api/clock-link/rotate') {
+    const b = await readJson(req);
+    return send(res, 200, { token: await store.rotateClockToken(Number(b.employeeId) || null) });
+  }
   if (M === 'GET' && p === '/api/bot-users') {
     const fixed = (process.env.TELEGRAM_ALLOWED_IDS || '').split(',').map((s) => s.trim()).filter(Boolean);
     const extra = (await store.botUsers()).filter((u) => !fixed.includes(u.id));
@@ -224,22 +231,25 @@ async function route(req, res, url, p) {
 // ---------- Link chấm công: chỉ xem danh sách và bấm Vào/Ra, không thấy giá và tiền ----------
 async function clockApi(req, res, p) {
   const store = await getStore();
-  const token = await store.clockToken({ create: false });
-  const key = String(req.headers['x-clock-key'] || '');
-  if (!token || !safeEqual(key, token)) {
+  const scope = await store.clockScope(String(req.headers['x-clock-key'] || ''));
+  if (!scope) {
     await new Promise((r) => setTimeout(r, 400));
     return send(res, 403, { error: 'Link chấm công không còn dùng được. Hỏi quản lý để lấy link mới.' });
   }
   const M = req.method;
   let mm;
   const m = (re) => (mm = p.match(re));
+  // Link riêng chỉ được đụng tới đúng một người.
+  const allowed = (id) => scope.all || scope.employeeId === id;
+  const denied = () => send(res, 403, { error: 'Link này không dùng được cho nhân viên đó.' });
   if (M === 'GET' && p === '/api/clock/day') {
     const now = Date.now();
     const d = await store.day(dayKey(now), now);
     return send(res, 200, {
       now,
+      single: !scope.all,
       employees: d.employees
-        .filter((e) => e.active)
+        .filter((e) => (scope.all ? e.active : e.id === scope.employeeId))
         .map((e) => ({
           id: e.id,
           name: e.name,
@@ -251,6 +261,7 @@ async function clockApi(req, res, p) {
   if (M === 'POST' && m(/^\/api\/clock\/(\d+)$/)) {
     const b = await readJson(req);
     if (b.action !== 'in' && b.action !== 'out') throw new UserError('Thao tác không hợp lệ');
+    if (!allowed(Number(mm[1]))) return denied();
     const r = await store.clock(Number(mm[1]), b.action);
     const s = r.session;
     return send(res, 200, {
@@ -262,7 +273,10 @@ async function clockApi(req, res, p) {
   }
   if (M === 'POST' && m(/^\/api\/clock\/undo\/(\d+)$/)) {
     const b = await readJson(req);
-    const r = await store.undo(Number(mm[1]), b.action === 'in' ? 'in' : 'out');
+    const s = await store.session(Number(mm[1]));
+    if (!s) throw new UserError('Lượt này không còn nữa');
+    if (!allowed(s.employeeId)) return denied();
+    const r = await store.undo(s.id, b.action === 'in' ? 'in' : 'out');
     return send(res, 200, { undone: r.undone, name: r.employee?.name ?? '' });
   }
   return send(res, 404, { error: 'Không tìm thấy' });

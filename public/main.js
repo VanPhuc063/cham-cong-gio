@@ -529,7 +529,7 @@ async function loadStaff() {
   defaultRate = def;
   loadBotStatus();
   loadBotUsers();
-  loadClockLink();
+  loadClockLink(employees);
   if (document.activeElement !== $('#defaultRate')) $('#defaultRate').value = def ? def : '';
   $('#staffRows').innerHTML = employees.length
     ? employees
@@ -723,14 +723,27 @@ syncThemeMeta();
 
 // ---------- Link chấm công cho nhân viên ----------
 const clockUrl = (token) => `${location.origin}/cham?k=${encodeURIComponent(token)}`;
-async function loadClockLink() {
+const linkWho = () => $('#linkWho').value;
+const linkName = () => $('#linkWho').selectedOptions[0]?.textContent || '';
+async function loadClockLink(employees) {
+  if (employees) {
+    // Giữ lựa chọn đang có khi danh sách nhân viên tải lại.
+    const keep = linkWho();
+    $('#linkWho').innerHTML =
+      '<option value="">Tất cả nhân viên</option>' +
+      employees.map((e) => `<option value="${e.id}">${esc(e.name)}${e.active ? '' : ' (ngừng theo dõi)'}</option>`).join('');
+    $('#linkWho').value = employees.some((e) => String(e.id) === keep) ? keep : '';
+  }
+  const who = linkWho();
+  $('#linkUrl').value = 'Đang tải…';
   try {
-    const { token } = await api('GET', '/api/clock-link');
-    $('#linkUrl').value = clockUrl(token);
+    const { token } = await api('GET', '/api/clock-link' + (who ? `?employee=${who}` : ''));
+    if (who === linkWho()) $('#linkUrl').value = clockUrl(token);
   } catch (e) {
     $('#linkUrl').value = e.message;
   }
 }
+$('#linkWho').addEventListener('change', () => loadClockLink());
 $('#linkCopy').addEventListener('click', async () => {
   const v = $('#linkUrl').value;
   try {
@@ -739,14 +752,18 @@ $('#linkCopy').addEventListener('click', async () => {
     $('#linkUrl').select();
     document.execCommand('copy');
   }
-  toast('Đã sao chép link. Gửi cho nhân viên qua Zalo hoặc Telegram.');
+  toast(linkWho() ? `Đã sao chép link riêng của ${linkName()}. Gửi cho người đó qua Zalo hoặc Telegram.` : 'Đã sao chép link. Gửi cho nhân viên qua Zalo hoặc Telegram.');
 });
 $('#linkOpen').addEventListener('click', () => window.open($('#linkUrl').value, '_blank', 'noopener'));
 $('#linkUrl').addEventListener('focus', (ev) => ev.target.select());
 $('#linkRotate').addEventListener('click', async () => {
-  if (!confirm('Tạo link mới? Link cũ sẽ không dùng được nữa, nhân viên cần link mới để chấm công.')) return;
+  const who = linkWho();
+  const msg = who
+    ? `Tạo link mới cho ${linkName()}? Link cũ của người này sẽ không dùng được nữa.`
+    : 'Tạo link chung mới? Link chung cũ sẽ không dùng được nữa (link riêng của từng người vẫn giữ nguyên).';
+  if (!confirm(msg)) return;
   try {
-    const { token } = await api('POST', '/api/clock-link/rotate');
+    const { token } = await api('POST', '/api/clock-link/rotate', { employeeId: who ? Number(who) : null });
     $('#linkUrl').value = clockUrl(token);
     toast('Đã tạo link mới. Link cũ đã hết tác dụng.');
   } catch (e) {

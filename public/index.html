@@ -146,9 +146,12 @@
       <div class="card link-card">
         <div>
           <b>Link chấm công cho nhân viên</b>
-          <p class="muted small">Người có link chỉ bấm được Vào ca / Ra ca, không thấy giá, tiền, báo cáo, không thêm, sửa, xoá được. Không cần đăng nhập.</p>
+          <p class="muted small">Người có link chỉ bấm được Vào ca / Ra ca, không thấy giá, tiền, báo cáo, không thêm, sửa, xoá được. Không cần đăng nhập. Chọn một tên để tạo link riêng: người đó chỉ thấy nút Vào/Ra của chính mình.</p>
         </div>
         <button type="button" class="danger" id="linkRotate">Đổi link mới</button>
+        <label class="link-who"><span>Link cho</span>
+          <select id="linkWho" aria-label="Link chấm công cho ai"><option value="">Tất cả nhân viên</option></select>
+        </label>
         <div class="link-box">
           <input id="linkUrl" readonly aria-label="Link chấm công" value="Đang tải…">
           <button type="button" class="primary" id="linkCopy">Sao chép</button>
