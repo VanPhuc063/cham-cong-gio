@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tính tiền">
+  <title>TÍNH TIỀN THEO GIỜ</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">TÍNH TIỀN THEO GIỜ</div>
+    <nav>
+      <a href="#hom-nay" data-view="today"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Hôm nay</span></a>
+      <a href="#bao-cao" data-view="report"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16"/><path d="M7 16V10"/><path d="M12 16V5"/><path d="M17 16v-4"/></svg><span>Báo cáo</span></a>
+      <a href="#nhan-vien" data-view="staff"><svg class="nav-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5c1.8.8 3 2.8 3 5.5"/></svg><span>Nhân viên và giá</span></a>
+    </nav>
+    <button id="logoutBtn" class="ghost" hidden>Đăng xuất</button>
+  </header>
+
+  <main>
+    <!-- ĐĂNG NHẬP -->
+    <section id="view-login" class="view" hidden>
+      <form class="card login-card" id="loginForm">
+        <h1>Đăng nhập</h1>
+        <label class="field"><span>Mật khẩu</span><input type="password" id="loginPass" autocomplete="current-password" required></label>
+        <p class="error" id="loginError"></p>
+        <button class="primary" type="submit">Vào</button>
+      </form>
+    </section>
+    <!-- HÔM NAY -->
+    <section id="view-today" class="view">
+      <div class="head">
+        <div>
+          <h1 id="todayTitle">Hôm nay</h1>
+          <p class="muted" id="todaySub"></p>
+        </div>
+        <div class="actions">
+          <input type="date" id="todayDate" aria-label="Chọn ngày">
+          <button class="primary" data-add>+ Thêm nhân viên</button>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><span>Đang làm</span><b id="mWorking">0</b></div>
+        <div class="metric"><span>Tổng giờ</span><b id="mHours">0h00</b></div>
+        <div class="metric"><span>Tổng tiền</span><b id="mMoney">0đ</b></div>
+      </div>
+
+      <div class="table" id="todayTable">
+        <div class="row th">
+          <label class="chk"><input type="checkbox" id="checkAll" aria-label="Chọn tất cả"></label>
+          <span>Nhân viên</span><span>Trạng thái</span><span class="num">Giờ · Tiền</span><span></span>
+        </div>
+        <div id="todayRows"></div>
+      </div>
+      <div class="empty" id="todayEmpty" hidden>
+        <p><b>Thêm nhân viên đầu tiên</b></p>
+        <p class="muted">Nhập tên và đơn giá mỗi giờ, sau đó bấm Vào ca, Ra ca để tính tiền.</p>
+        <button class="primary" data-add>+ Thêm nhân viên</button>
+      </div>
+
+      <div class="totalbar">
+        <span id="selInfo">Tổng tất cả</span>
+        <b id="selTotal">0h00 · 0đ</b>
+      </div>
+    </section>
+
+    <!-- BÁO CÁO -->
+    <section id="view-report" class="view" hidden>
+      <div class="head">
+        <div><h1>Báo cáo</h1><p class="muted">Tích chọn từng người để xem tổng, hoặc để trống để tính tất cả.</p></div>
+      </div>
+      <div class="filters">
+        <label>Từ <input type="date" id="rFrom"></label>
+        <label>Đến <input type="date" id="rTo"></label>
+        <div class="chips">
+          <button data-range="today">Hôm nay</button>
+          <button data-range="yesterday">Hôm qua</button>
+          <button data-range="7">7 ngày</button>
+          <button data-range="month">Tháng này</button>
+          <button data-range="lastmonth">Tháng trước</button>
+        </div>
+      </div>
+      <div class="table" id="reportTable">
+        <div class="row th rrow">
+          <label class="chk"><input type="checkbox" id="rCheckAll" aria-label="Chọn tất cả"></label>
+          <span>Nhân viên</span><span class="num">Số lượt</span><span class="num">Số giờ</span><span class="num">Thành tiền</span>
+        </div>
+        <div id="reportRows"></div>
+      </div>
+      <div class="empty" id="reportEmpty" hidden><p class="muted">Không có lượt chấm công nào trong khoảng ngày này.</p></div>
+      <div class="totalbar">
+        <span id="rSelInfo">Tổng tất cả</span>
+        <b id="rSelTotal">0h00 · 0đ</b>
+        <button id="exportBtn">Xuất Excel</button>
+      </div>
+    </section>
+
+    <!-- NHÂN VIÊN -->
+    <section id="view-staff" class="view" hidden>
+      <div class="head">
+        <div><h1>Nhân viên và giá</h1><p class="muted">Để trống ô đơn giá nghĩa là dùng giá mặc định.</p></div>
+        <div class="actions"><button class="primary" data-add>+ Thêm nhân viên</button></div>
+      </div>
+      <form class="card" id="defaultForm">
+        <label class="field">
+          <span>Giá mặc định mỗi giờ</span>
+          <input id="defaultRate" inputmode="numeric" placeholder="35000" autocomplete="off">
+        </label>
+        <label class="inline"><input type="checkbox" id="applyAll"> Áp dụng cho tất cả nhân viên (bỏ giá riêng)</label>
+        <button class="primary" type="submit">Lưu giá mặc định</button>
+        <p class="muted small">Giá mới áp dụng cho các ca vào từ bây giờ. Ca đang chạy và ngày cũ giữ giá cũ.</p>
+      </form>
+      <div class="card bot-card">
+        <div>
+          <b>Bot Telegram</b>
+          <p class="muted small" id="botStatus">Đang kiểm tra…</p>
+        </div>
+        <button id="botSetup" hidden>Kết nối bot</button>
+      </div>
+      <div class="table" id="staffTable">
+        <div class="row th srow"><span>Tên</span><span>Đơn giá riêng</span><span>Trạng thái</span><span></span></div>
+        <div id="staffRows"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Thêm nhân viên -->
+  <dialog id="dlgAdd">
+    <form id="addForm">
+      <h2>Thêm nhân viên</h2>
+      <label class="field"><span>Tên nhân viên</span><input id="addName" placeholder="Nguyễn Văn An" autocomplete="off" maxlength="80"></label>
+      <fieldset>
+        <legend>Đơn giá mỗi giờ</legend>
+        <label class="inline"><input type="radio" name="rateMode" value="default" checked> <span>Dùng giá mặc định (<span id="addDefault"></span>)</span></label>
+        <label class="inline"><input type="radio" name="rateMode" value="custom"> Giá riêng</label>
+        <input id="addRate" inputmode="numeric" placeholder="40000" autocomplete="off" disabled>
+      </fieldset>
+      <p class="error" id="addError"></p>
+      <div class="dlg-actions">
+        <button type="button" data-close>Đóng</button>
+        <button type="submit" value="more">Thêm và nhập tiếp</button>
+        <button type="submit" class="primary" value="done">Thêm</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Sửa phiên -->
+  <dialog id="dlgSession">
+    <form id="sessionForm">
+      <h2>Sửa giờ: <span id="sName"></span></h2>
+      <label class="field"><span>Giờ vào</span><input type="datetime-local" id="sStart" required></label>
+      <label class="field"><span>Giờ ra</span><input type="datetime-local" id="sEnd"></label>
+      <p class="muted small" id="sHint"></p>
+      <p class="error" id="sError"></p>
+      <div class="dlg-actions">
+        <button type="button" class="danger" id="sDelete">Xoá lượt này</button>
+        <span class="spacer"></span>
+        <button type="button" data-close>Huỷ</button>
+        <button type="submit" class="primary">Lưu</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite" hidden><span id="toastText"></span><button id="toastUndo" hidden>Hoàn tác</button></div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
