@@ -698,3 +698,24 @@ api('GET', '/api/me')
     toast(e.message);
     route();
   });
+
+// ---------- Giao diện sáng / tối ----------
+const darkMq = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => (document.documentElement.dataset.theme || (darkMq.matches ? 'dark' : 'light')) === 'dark';
+function syncThemeMeta() {
+  document.querySelector('meta[name=theme-color]').content = isDark() ? '#0a1020' : '#1e3a8a';
+  $('#themeBtn').title = isDark() ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối';
+}
+$('#themeBtn').addEventListener('click', () => {
+  const next = isDark() ? 'light' : 'dark';
+  // Chọn trùng với cài đặt của máy thì bỏ lựa chọn riêng, để sau này tự theo máy.
+  const sys = darkMq.matches ? 'dark' : 'light';
+  if (next === sys) delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = next;
+  try {
+    next === sys ? localStorage.removeItem('theme') : localStorage.setItem('theme', next);
+  } catch {}
+  syncThemeMeta();
+});
+darkMq.addEventListener('change', syncThemeMeta);
+syncThemeMeta();
