@@ -63,6 +63,10 @@ App tự tạo bảng ở lần chạy đầu, không cần làm gì thêm.
 3. **Hôm nay**: bấm **Vào ca** / **Ra ca**. Tích chọn từng người để xem tổng riêng, để trống là tổng tất cả.
 4. **Báo cáo**: chọn khoảng ngày, tích chọn người, **Xuất Excel**.
 
+**Link chấm công cho nhân viên**
+
+Ở trang **Nhân viên và giá**, mục **Link chấm công**, bấm **Sao chép** rồi gửi link cho người phụ trách chấm công. Mở link là bấm được **Vào ca / Ra ca** ngay, không cần mật khẩu. Người đó không thấy giá, tiền, báo cáo và không thêm, sửa, xoá được gì. Nếu link bị lộ hoặc người đó nghỉ, bấm **Đổi link mới**: link cũ hết tác dụng ngay.
+
 **Trên bot**
 
 | Lệnh | Việc |

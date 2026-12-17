@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { addDays, dayStart, moneyOf } from './time.js';
 
 export class UserError extends Error {}
@@ -190,6 +191,19 @@ export class Store {
     }
     if (stmts.length) await this.write(stmts);
     return this.employee(emp.id);
+  }
+
+  // ---------- Link chấm công (chỉ Vào/Ra, không cần đăng nhập) ----------
+  async clockToken({ create = true } = {}) {
+    const [rs] = await this.read([{ sql: 'SELECT value FROM settings WHERE key = ?', args: ['clock_token'] }]);
+    if (rs.rows.length) return String(rs.rows[0].value);
+    return create ? this.rotateClockToken() : '';
+  }
+
+  async rotateClockToken() {
+    const token = randomBytes(24).toString('base64url');
+    await this.exec('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', ['clock_token', token]);
+    return token;
   }
 
   // ---------- Người được dùng bot (ngoài TELEGRAM_ALLOWED_IDS) ----------

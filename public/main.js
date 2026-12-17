@@ -529,6 +529,7 @@ async function loadStaff() {
   defaultRate = def;
   loadBotStatus();
   loadBotUsers();
+  loadClockLink();
   if (document.activeElement !== $('#defaultRate')) $('#defaultRate').value = def ? def : '';
   $('#staffRows').innerHTML = employees.length
     ? employees
@@ -719,3 +720,36 @@ $('#themeBtn').addEventListener('click', () => {
 });
 darkMq.addEventListener('change', syncThemeMeta);
 syncThemeMeta();
+
+// ---------- Link chấm công cho nhân viên ----------
+const clockUrl = (token) => `${location.origin}/cham?k=${encodeURIComponent(token)}`;
+async function loadClockLink() {
+  try {
+    const { token } = await api('GET', '/api/clock-link');
+    $('#linkUrl').value = clockUrl(token);
+  } catch (e) {
+    $('#linkUrl').value = e.message;
+  }
+}
+$('#linkCopy').addEventListener('click', async () => {
+  const v = $('#linkUrl').value;
+  try {
+    await navigator.clipboard.writeText(v);
+  } catch {
+    $('#linkUrl').select();
+    document.execCommand('copy');
+  }
+  toast('Đã sao chép link. Gửi cho nhân viên qua Zalo hoặc Telegram.');
+});
+$('#linkOpen').addEventListener('click', () => window.open($('#linkUrl').value, '_blank', 'noopener'));
+$('#linkUrl').addEventListener('focus', (ev) => ev.target.select());
+$('#linkRotate').addEventListener('click', async () => {
+  if (!confirm('Tạo link mới? Link cũ sẽ không dùng được nữa, nhân viên cần link mới để chấm công.')) return;
+  try {
+    const { token } = await api('POST', '/api/clock-link/rotate');
+    $('#linkUrl').value = clockUrl(token);
+    toast('Đã tạo link mới. Link cũ đã hết tác dụng.');
+  } catch (e) {
+    toast(e.message);
+  }
+});

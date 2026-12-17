@@ -7,6 +7,10 @@
   ],
   "rewrites": [
     {
+      "source": "/cham",
+      "destination": "/cham.html"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/index?__path=:path*"
     }
@@ -26,6 +30,15 @@
         {
           "key": "X-Frame-Options",
           "value": "DENY"
+        }
+      ]
+    },
+    {
+      "source": "/cham(.html)?",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
         }
       ]
     }

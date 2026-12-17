@@ -279,10 +279,27 @@ dialog legend { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
 #toast {
   position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); z-index: 20;
   background: var(--toast-bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
-  display: flex; gap: 12px; align-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.12); max-width: calc(100vw - 32px);
+  display: flex; gap: 12px; align-items: center; box-shadow: 0 6px 24px rgba(0,0,0,.12); width: max-content; max-width: calc(100vw - 32px);
 }
+#toast span { min-width: 0; }
 #toast[hidden] { display: none; }
-#toast button { min-height: 30px; padding: 0 12px; font-size: 13px; background: var(--soft-bg); color: var(--brand-text); border-color: var(--soft-bg); }
+#toast button { flex: 0 0 auto; min-height: 30px; padding: 0 12px; font-size: 13px; background: var(--soft-bg); color: var(--brand-text); border-color: var(--soft-bg); }
+
+/* Trang chấm công cho nhân viên (/cham) */
+.clock-page main { max-width: 640px; }
+.clock-list { display: grid; gap: 10px; }
+.clock-card {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 3px var(--shadow);
+}
+.clock-card .who { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.clock-card .who b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clock-card .st { font-size: 13px; color: var(--muted); }
+.clock-card .clock { width: 124px; flex: 0 0 auto; min-height: 50px; font-size: 16px; }
+#search { width: 100%; margin-bottom: 12px; }
+.link-box { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; grid-column: 1 / -1; }
+.link-box input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+.card.link-card { grid-template-columns: 1fr auto; align-items: center; }
 
 @media (max-width: 680px) {
   /* Thanh trên gọn, thanh chuyển trang nằm dưới đáy cho dễ bấm bằng ngón cái */
@@ -353,6 +370,12 @@ dialog legend { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
   .card { grid-template-columns: 1fr; padding: 14px; }
   .card.bot-card { grid-template-columns: 1fr; }
   .bot-users form { grid-template-columns: 1fr; }
+  .link-box { grid-template-columns: 1fr 1fr; }
+  .link-box input { grid-column: 1 / -1; }
+  .card.link-card { grid-template-columns: 1fr; }
+  #linkRotate { order: 3; }
+  .clock-page main { padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
+  .clock-page #toast { bottom: calc(24px + env(safe-area-inset-bottom)); }
   .row.srow { grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
   .row.srow input[name=name] { grid-column: 1 / -1; }
   .row.srow input[name=rate] { grid-column: 1 / 3; grid-row: 2; }

@@ -30,7 +30,7 @@ const TYPES = {
 };
 
 function serveStatic(req, res, url) {
-  const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
+  const rel = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname === '/cham' ? '/cham.html' : url.pathname);
   const file = path.resolve(PUBLIC, '.' + rel);
   if (!file.startsWith(PUBLIC + path.sep) || !existsSync(file) || !statSync(file).isFile()) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });

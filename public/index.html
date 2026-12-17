@@ -143,6 +143,18 @@
           <p class="muted small">Người chưa có quyền nhắn bot sẽ nhận được ID của họ. Nhập ID đó vào đây.</p>
         </div>
       </div>
+      <div class="card link-card">
+        <div>
+          <b>Link chấm công cho nhân viên</b>
+          <p class="muted small">Người có link chỉ bấm được Vào ca / Ra ca, không thấy giá, tiền, báo cáo, không thêm, sửa, xoá được. Không cần đăng nhập.</p>
+        </div>
+        <button type="button" class="danger" id="linkRotate">Đổi link mới</button>
+        <div class="link-box">
+          <input id="linkUrl" readonly aria-label="Link chấm công" value="Đang tải…">
+          <button type="button" class="primary" id="linkCopy">Sao chép</button>
+          <button type="button" id="linkOpen">Mở thử</button>
+        </div>
+      </div>
       <div class="table" id="staffTable">
         <div class="row th srow"><span>Tên</span><span>Đơn giá riêng</span><span>Trạng thái</span><span></span></div>
         <div id="staffRows"></div>

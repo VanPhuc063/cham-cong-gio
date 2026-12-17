@@ -149,6 +149,7 @@ async function route(req, res, url, p) {
   }
   if (M === 'POST' && p === '/api/logout') return send(res, 200, { ok: true }, { 'Set-Cookie': authCookie(req, '', 0) });
   if (M === 'POST' && p === '/api/telegram') return telegramWebhook(req, res);
+  if (p.startsWith('/api/clock/')) return clockApi(req, res, p);
 
   if (!isAuthed(req)) return send(res, 401, { error: 'Cần đăng nhập' });
   const store = await getStore();
@@ -203,6 +204,8 @@ async function route(req, res, url, p) {
     const ids = (url.searchParams.get('ids') || '').split(',').filter(Boolean).map(Number);
     return sendXlsx(res, await store.report(from, to), ids);
   }
+  if (M === 'GET' && p === '/api/clock-link') return send(res, 200, { token: await store.clockToken() });
+  if (M === 'POST' && p === '/api/clock-link/rotate') return send(res, 200, { token: await store.rotateClockToken() });
   if (M === 'GET' && p === '/api/bot-users') {
     const fixed = (process.env.TELEGRAM_ALLOWED_IDS || '').split(',').map((s) => s.trim()).filter(Boolean);
     const extra = (await store.botUsers()).filter((u) => !fixed.includes(u.id));
@@ -215,6 +218,53 @@ async function route(req, res, url, p) {
   if (M === 'DELETE' && m(/^\/api\/bot-users\/(\d+)$/)) return send(res, 200, await store.removeBotUser(mm[1]));
   if (M === 'GET' && p === '/api/telegram/status') return send(res, 200, await telegramStatus());
   if (M === 'POST' && p === '/api/telegram/setup') return send(res, 200, await telegramSetup(req));
+  return send(res, 404, { error: 'Không tìm thấy' });
+}
+
+// ---------- Link chấm công: chỉ xem danh sách và bấm Vào/Ra, không thấy giá và tiền ----------
+async function clockApi(req, res, p) {
+  const store = await getStore();
+  const token = await store.clockToken({ create: false });
+  const key = String(req.headers['x-clock-key'] || '');
+  if (!token || !safeEqual(key, token)) {
+    await new Promise((r) => setTimeout(r, 400));
+    return send(res, 403, { error: 'Link chấm công không còn dùng được. Hỏi quản lý để lấy link mới.' });
+  }
+  const M = req.method;
+  let mm;
+  const m = (re) => (mm = p.match(re));
+  if (M === 'GET' && p === '/api/clock/day') {
+    const now = Date.now();
+    const d = await store.day(dayKey(now), now);
+    return send(res, 200, {
+      now,
+      employees: d.employees
+        .filter((e) => e.active)
+        .map((e) => ({
+          id: e.id,
+          name: e.name,
+          sessions: e.sessions.map((s) => ({ id: s.id, startAt: s.startAt, endAt: s.endAt, open: s.open })),
+          openSince: e.openSession ? e.openSession.startAt : null,
+        })),
+    });
+  }
+  if (M === 'POST' && m(/^\/api\/clock\/(\d+)$/)) {
+    const b = await readJson(req);
+    if (b.action !== 'in' && b.action !== 'out') throw new UserError('Thao tác không hợp lệ');
+    const r = await store.clock(Number(mm[1]), b.action);
+    const s = r.session;
+    return send(res, 200, {
+      action: r.action,
+      already: r.already,
+      name: r.employee.name,
+      session: s ? { id: s.id, startAt: s.startAt, endAt: s.endAt, ms: s.ms } : null,
+    });
+  }
+  if (M === 'POST' && m(/^\/api\/clock\/undo\/(\d+)$/)) {
+    const b = await readJson(req);
+    const r = await store.undo(Number(mm[1]), b.action === 'in' ? 'in' : 'out');
+    return send(res, 200, { undone: r.undone, name: r.employee?.name ?? '' });
+  }
   return send(res, 404, { error: 'Không tìm thấy' });
 }
 
