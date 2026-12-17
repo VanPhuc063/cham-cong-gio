@@ -27,6 +27,7 @@ export const COMMANDS = [
   { command: 'menu', description: 'Danh sách nhân viên, bấm Vào/Ra ca' },
   { command: 'tong', description: 'Tổng kết hôm nay' },
   { command: 'them', description: 'Thêm nhân viên' },
+  { command: 'xoa', description: 'Xoá nhân viên' },
   { command: 'giamacdinh', description: 'Xem hoặc đổi giá mặc định' },
   { command: 'id', description: 'Xem ID Telegram của bạn' },
 ];
@@ -72,7 +73,7 @@ export function createBot(store, { token, allowedIds }) {
     return {
       text: lines.join('\n'),
       reply_markup: {
-        inline_keyboard: [...chunk(people, 2), [btn('➕ Thêm nhân viên', 'a')], [btn('📊 Tổng kết hôm nay', 's'), btn('🔄 Làm mới', 'm')]],
+        inline_keyboard: [...chunk(people, 2), [btn('➕ Thêm nhân viên', 'a'), btn('🗑 Xoá nhân viên', 'dl')], [btn('📊 Tổng kết hôm nay', 's'), btn('🔄 Làm mới', 'm')]],
       },
     };
   }
@@ -89,7 +90,34 @@ export function createBot(store, { token, allowedIds }) {
     if (e.sessions.length) lines.push(`Hôm nay: ${fmtHM(e.ms)} · <b>${fmtVnd(e.money)}</b> (${e.sessions.length} lượt)`);
     return {
       text: lines.join('\n'),
-      reply_markup: { inline_keyboard: [[open ? btn('🔴 Ra ca', `o:${id}`) : btn('🟢 Vào ca', `i:${id}`)], [btn('⬅️ Danh sách', 'm')]] },
+      reply_markup: { inline_keyboard: [[open ? btn('🔴 Ra ca', `o:${id}`) : btn('🟢 Vào ca', `i:${id}`)], [btn('⬅️ Danh sách', 'm'), btn('🗑 Xoá', `d:${id}`)]] },
+    };
+  }
+
+  // ---------- Xoá nhân viên ----------
+  async function deleteListView(header = '') {
+    const emps = await store.employees({ includeInactive: true });
+    const lines = [];
+    if (header) lines.push(header, '');
+    lines.push('<b>Xoá nhân viên</b>');
+    lines.push(emps.length ? 'Chọn người cần xoá. Bot sẽ hỏi lại trước khi xoá.' : 'Chưa có nhân viên nào.');
+    const people = emps.map((e) => btn(`🗑 ${short(e.name)}${e.active ? '' : ' (đã ngừng)'}`, `d:${e.id}`));
+    return { text: lines.join('\n'), reply_markup: { inline_keyboard: [...chunk(people, 2), [btn('⬅️ Danh sách', 'm')]] } };
+  }
+
+  async function deleteConfirmView(id) {
+    const e = await store.employee(id);
+    if (!e) return deleteListView('Không tìm thấy nhân viên này, có thể đã bị xoá.');
+    const n = await store.sessionCount(id);
+    const lines = [
+      `Xoá <b>${esc(e.name)}</b>${n ? ` và <b>${n} lượt chấm công</b> đã ghi` : ''}?`,
+      '',
+      'Không khôi phục lại được, báo cáo cũ cũng mất phần của người này.',
+    ];
+    if (e.active) lines.push('Nếu chỉ muốn ẩn khỏi danh sách, dùng nút Ngừng theo dõi trên web.');
+    return {
+      text: lines.join('\n'),
+      reply_markup: { inline_keyboard: [[btn('🗑 Xoá hẳn', `dy:${id}`)], [btn('Huỷ', 'dl')]] },
     };
   }
 
@@ -172,6 +200,7 @@ export function createBot(store, { token, allowedIds }) {
       await store.setState(flowKey(chatId), { step: 'name' });
       return sendView(chatId, askNameView());
     }
+    if (command === '/xoa') return sendView(chatId, await deleteListView());
     if (command === '/giamacdinh') {
       if (!rest.length) {
         return sendView(chatId, { text: `Giá mặc định hiện tại: <b>${fmtVnd(await store.defaultRate())}/giờ</b>\nĐổi giá: <code>/giamacdinh 35000</code>` });
@@ -237,6 +266,13 @@ export function createBot(store, { token, allowedIds }) {
           await editView(msg, { text: 'Dùng giá mặc định.' });
           await createEmployees(msg.chat.id, flow.names, null);
         }
+      } else if (kind === 'dl') {
+        await editView(msg, await deleteListView());
+      } else if (kind === 'd') {
+        await editView(msg, await deleteConfirmView(Number(a)));
+      } else if (kind === 'dy') {
+        const r = await store.deleteEmployee(Number(a));
+        await editView(msg, await deleteListView(`✅ Đã xoá ${esc(r.name)}${r.sessions ? ` và ${r.sessions} lượt chấm công` : ''}.`));
       } else if (kind === 'x') {
         await store.delState(flowKey(msg.chat.id));
         await editView(msg, await menuView());

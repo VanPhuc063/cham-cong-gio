@@ -70,6 +70,7 @@ App tự tạo bảng ở lần chạy đầu, không cần làm gì thêm.
 | `/menu` | Danh sách nhân viên. Bấm tên để Vào ca / Ra ca |
 | `/tong` | Tổng kết hôm nay, bấm tên để tích chọn từng người |
 | `/them` | Thêm nhân viên (gửi nhiều tên, mỗi tên một dòng) |
+| `/xoa` | Xoá nhân viên (bot hỏi lại trước khi xoá) |
 | `/giamacdinh 35000` | Đổi giá mặc định |
 | `/id` | Xem ID Telegram của mình |
 

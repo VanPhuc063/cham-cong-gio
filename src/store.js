@@ -192,6 +192,11 @@ export class Store {
     return this.employee(emp.id);
   }
 
+  async sessionCount(employeeId) {
+    const [r] = await this.read([{ sql: 'SELECT COUNT(*) AS n FROM sessions WHERE employee_id = ?', args: [Number(employeeId)] }]);
+    return Number(r.rows[0].n);
+  }
+
   // Xoá hẳn nhân viên cùng mọi lượt chấm công của người đó.
   async deleteEmployee(id) {
     const emp = await this.employee(id);
