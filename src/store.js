@@ -192,6 +192,18 @@ export class Store {
     return this.employee(emp.id);
   }
 
+  // Xoá hẳn nhân viên cùng mọi lượt chấm công của người đó.
+  async deleteEmployee(id) {
+    const emp = await this.employee(id);
+    if (!emp) throw new UserError('Không tìm thấy nhân viên');
+    if (await this.openSession(emp.id)) throw new UserError(`${emp.name} đang trong ca. Bấm Ra ca trước khi xoá.`);
+    const [s] = await this.write([
+      { sql: 'DELETE FROM sessions WHERE employee_id = ?', args: [emp.id] },
+      { sql: 'DELETE FROM employees WHERE id = ?', args: [emp.id] },
+    ]);
+    return { ok: true, name: emp.name, sessions: s.rowsAffected };
+  }
+
   // ---------- Phiên làm việc ----------
   async session(id, now = Date.now()) {
     const r = await this.exec('SELECT * FROM sessions WHERE id = ?', [Number(id)]);

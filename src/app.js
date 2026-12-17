@@ -180,6 +180,7 @@ async function route(req, res, url, p) {
     if ('active' in b) patch.active = !!b.active;
     return send(res, 200, await store.updateEmployee(Number(mm[1]), patch));
   }
+  if (M === 'DELETE' && m(/^\/api\/employees\/(\d+)$/)) return send(res, 200, await store.deleteEmployee(Number(mm[1])));
   if (M === 'POST' && m(/^\/api\/employees\/(\d+)\/clock$/)) {
     const b = await readJson(req);
     return send(res, 200, await store.clock(Number(mm[1]), b.action));

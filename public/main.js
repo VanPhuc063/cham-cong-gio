@@ -514,6 +514,7 @@ async function loadStaff() {
         <div class="btns">
           <button type="submit">Lưu</button>
           <button type="button" data-active="${e.active ? 0 : 1}">${e.active ? 'Ngừng theo dõi' : 'Khôi phục'}</button>
+          <button type="button" class="danger" data-del>Xoá</button>
         </div>
       </form>`,
         )
@@ -551,6 +552,20 @@ $('#staffRows').addEventListener('submit', async (ev) => {
   }
 });
 $('#staffRows').addEventListener('click', async (ev) => {
+  const del = ev.target.closest('[data-del]');
+  if (del) {
+    const f = del.closest('form');
+    const name = f.elements.name.defaultValue;
+    if (!confirm(`Xoá ${name} và toàn bộ giờ làm đã ghi của người này?\n\nKhông khôi phục lại được, báo cáo cũ cũng mất phần của người này. Nếu chỉ muốn ẩn khỏi danh sách, hãy bấm Ngừng theo dõi.`)) return;
+    try {
+      const r = await api('DELETE', `/api/employees/${f.dataset.id}`);
+      toast(r.sessions ? `Đã xoá ${r.name} và ${r.sessions} lượt chấm công` : `Đã xoá ${r.name}`);
+      loadStaff();
+    } catch (e) {
+      toast(e.message);
+    }
+    return;
+  }
   const b = ev.target.closest('[data-active]');
   if (!b) return;
   const id = b.closest('form').dataset.id;
