@@ -264,7 +264,7 @@ function sendXlsx(res, rep, ids) {
   const period = from === to ? fmtDate(dayStart(from)) : `${fmtDate(dayStart(from))} - ${fmtDate(dayStart(to))}`;
 
   const summary = [
-    [B(`Bảng tổng hợp chấm công: ${period}`)],
+    [B(`TÍNH TIỀN THEO GIỜ: ${period}`)],
     [],
     [B('Nhân viên'), B('Số lượt'), B('Số giờ'), B('Thành tiền (đ)')],
     ...emps.map((e) => [e.name, e.count, { v: hours(e.ms), style: 'hours' }, { v: e.money, style: 'money' }]),

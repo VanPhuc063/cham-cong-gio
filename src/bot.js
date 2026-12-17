@@ -14,6 +14,15 @@ const todayLabel = () => {
 };
 const rateLabel = (e) => `${fmtVnd(e.effectiveRate)}/giờ${e.usesDefault ? ' (mặc định)' : ''}`;
 
+export const APP_NAME = 'TÍNH TIỀN THEO GIỜ';
+
+// Tên và lời giới thiệu hiện trong Telegram (thay cho tên đặt lúc tạo bot ở BotFather).
+const PROFILE = {
+  name: APP_NAME,
+  short_description: 'Bấm Vào ca / Ra ca để tính giờ và tiền cho nhân viên.',
+  description: 'TÍNH TIỀN THEO GIỜ\n\nThêm nhân viên, bấm Vào ca / Ra ca, bot tự tính giờ làm và số tiền theo đơn giá mỗi giờ. Gõ /menu để bắt đầu.',
+};
+
 export const COMMANDS = [
   { command: 'menu', description: 'Danh sách nhân viên, bấm Vào/Ra ca' },
   { command: 'tong', description: 'Tổng kết hôm nay' },
@@ -56,7 +65,7 @@ export function createBot(store, { token, allowedIds }) {
   async function menuView() {
     const d = await store.day(dayKey(Date.now()));
     const emps = d.employees.filter((e) => e.active);
-    const lines = [`<b>Chấm công ${todayLabel()}</b>`];
+    const lines = [`<b>${APP_NAME}</b>`, `Hôm nay ${todayLabel()}`];
     if (!emps.length) lines.push('Chưa có nhân viên nào. Bấm "Thêm nhân viên" để bắt đầu.');
     else lines.push(`Đang làm: ${d.totals.working}/${emps.length} người`, 'Bấm vào tên để Vào ca hoặc Ra ca.');
     const people = emps.map((e) => btn(e.openSession ? `🟢 ${short(e.name)} · ${fmtHM(e.openSession.ms)}` : `⚪ ${short(e.name)}`, `e:${e.id}`));
@@ -106,7 +115,7 @@ export function createBot(store, { token, allowedIds }) {
     const d = await store.day(dayKey(Date.now()));
     const rows = d.employees.filter((e) => e.sessions.length || e.openSession);
     const sel = new Set(selected.filter((id) => rows.some((e) => e.id === id)));
-    const lines = [`<b>Tổng kết ${todayLabel()}</b>`, ''];
+    const lines = [`<b>${APP_NAME}</b>`, `Tổng kết hôm nay ${todayLabel()}`, ''];
     if (!rows.length) lines.push('Hôm nay chưa ai vào ca.');
     for (const e of rows) {
       const mark = sel.size ? (sel.has(e.id) ? '☑️ ' : '▫️ ') : '';
@@ -261,9 +270,27 @@ export function createBot(store, { token, allowedIds }) {
       drop_pending_updates: true,
     });
     await call('setMyCommands', { commands: COMMANDS });
+    await applyProfile();
   }
 
-  return { call, handleUpdate, setupWebhook, allowedCount: allowed.size };
+  // Telegram giới hạn số lần đổi tên, nên chỉ đổi khi khác và bỏ qua nếu bị từ chối.
+  async function applyProfile() {
+    const steps = [
+      ['getMyName', 'setMyName', 'name'],
+      ['getMyShortDescription', 'setMyShortDescription', 'short_description'],
+      ['getMyDescription', 'setMyDescription', 'description'],
+    ];
+    for (const [get, set, field] of steps) {
+      try {
+        const cur = await call(get);
+        if (cur?.[field] !== PROFILE[field]) await call(set, { [field]: PROFILE[field] });
+      } catch (err) {
+        console.warn(`Bot Telegram: chưa đổi được ${field}.`, err.message);
+      }
+    }
+  }
+
+  return { call, handleUpdate, setupWebhook, applyProfile, allowedCount: allowed.size };
 }
 
 // Chỉ dùng khi chạy trên máy mà không có địa chỉ https (TELEGRAM_POLLING=1).
@@ -275,6 +302,7 @@ export async function startPolling(bot) {
     const me = await bot.call('getMe');
     await bot.call('deleteWebhook');
     await bot.call('setMyCommands', { commands: COMMANDS });
+    await bot.applyProfile();
     console.log(`Bot Telegram: đang chạy trên máy (@${me.username}).`);
     if (!bot.allowedCount) console.warn('Bot Telegram: TELEGRAM_ALLOWED_IDS đang trống, bot chỉ trả lời ID cho người nhắn.');
   } catch (err) {
