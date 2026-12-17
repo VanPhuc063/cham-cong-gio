@@ -27,6 +27,7 @@ export const COMMANDS = [
   { command: 'menu', description: 'Danh sách nhân viên, bấm Vào/Ra ca' },
   { command: 'tong', description: 'Tổng kết hôm nay' },
   { command: 'them', description: 'Thêm nhân viên' },
+  { command: 'gia', description: 'Đổi đơn giá của nhân viên' },
   { command: 'xoa', description: 'Xoá nhân viên' },
   { command: 'giamacdinh', description: 'Xem hoặc đổi giá mặc định' },
   { command: 'id', description: 'Xem ID Telegram của bạn' },
@@ -90,8 +91,47 @@ export function createBot(store, { token, allowedIds }) {
     if (e.sessions.length) lines.push(`Hôm nay: ${fmtHM(e.ms)} · <b>${fmtVnd(e.money)}</b> (${e.sessions.length} lượt)`);
     return {
       text: lines.join('\n'),
-      reply_markup: { inline_keyboard: [[open ? btn('🔴 Ra ca', `o:${id}`) : btn('🟢 Vào ca', `i:${id}`)], [btn('⬅️ Danh sách', 'm'), btn('🗑 Xoá', `d:${id}`)]] },
+      reply_markup: { inline_keyboard: [[open ? btn('🔴 Ra ca', `o:${id}`) : btn('🟢 Vào ca', `i:${id}`)], [btn('💰 Đổi giá', `g:${id}`), btn('🗑 Xoá', `d:${id}`)], [btn('⬅️ Danh sách', 'm')]] },
     };
+  }
+
+  // ---------- Đổi giá nhân viên ----------
+  async function priceListView(header = '') {
+    const emps = await store.employees();
+    const lines = [];
+    if (header) lines.push(header, '');
+    lines.push('<b>Đổi đơn giá</b>');
+    lines.push(emps.length ? 'Chọn người cần đổi giá.' : 'Chưa có nhân viên nào.');
+    const people = emps.map((e) => btn(`${short(e.name, 16)} · ${fmtVnd(e.effectiveRate)}`, `g:${e.id}`));
+    return { text: lines.join('\n'), reply_markup: { inline_keyboard: [...chunk(people, 2), [btn('⬅️ Danh sách', 'm')]] } };
+  }
+
+  async function askEmpRateView(id) {
+    const e = await store.employee(id);
+    if (!e || !e.active) return priceListView('Không tìm thấy nhân viên này.');
+    const def = await store.defaultRate();
+    const lines = [
+      `<b>${esc(e.name)}</b> đang ở giá ${rateLabel(e)}.`,
+      'Gửi giá mới mỗi giờ, ví dụ <code>230000</code> hoặc <code>230k</code>.',
+    ];
+    const kb = [];
+    if (!e.usesDefault && def > 0) kb.push([btn(`Dùng giá mặc định (${fmtVnd(def)})`, `gd:${id}`)]);
+    kb.push([btn('Huỷ', 'x')]);
+    return { text: lines.join('\n'), reply_markup: { inline_keyboard: kb } };
+  }
+
+  // Đổi giá cho các ca sau; nếu đang trong ca thì hỏi có áp luôn cho ca đang chạy không.
+  async function setEmpRate(id, rate) {
+    const e = await store.updateEmployee(id, { rate });
+    const open = await store.openSession(id);
+    const lines = [`✅ Đã đổi giá <b>${esc(e.name)}</b>: ${rateLabel(e)}.`, 'Áp dụng từ lần Vào ca sau.'];
+    const kb = [];
+    if (open && open.rate !== e.effectiveRate) {
+      lines.push('', `${esc(e.name)} đang trong ca với giá ${fmtVnd(open.rate)}/giờ.`);
+      kb.push([btn(`Áp giá ${fmtVnd(e.effectiveRate)} cho ca đang chạy`, `gs:${open.id}:${e.effectiveRate}`)]);
+    }
+    kb.push([btn('👤 Xem thẻ', `e:${id}`), btn('⬅️ Danh sách', 'm')]);
+    return { text: lines.join('\n'), reply_markup: { inline_keyboard: kb } };
   }
 
   // ---------- Xoá nhân viên ----------
@@ -202,6 +242,7 @@ export function createBot(store, { token, allowedIds }) {
       return sendView(chatId, askNameView());
     }
     if (command === '/xoa') return sendView(chatId, await deleteListView());
+    if (command === '/gia') return sendView(chatId, await priceListView());
     if (command === '/giamacdinh') {
       if (!rest.length) {
         return sendView(chatId, { text: `Giá mặc định hiện tại: <b>${fmtVnd(await store.defaultRate())}/giờ</b>\nĐổi giá: <code>/giamacdinh 35000</code>` });
@@ -219,6 +260,12 @@ export function createBot(store, { token, allowedIds }) {
       const names = text.split(/\n+/).map((s) => s.trim()).filter(Boolean).slice(0, 50);
       await store.setState(flowKey(chatId), { step: 'rate', names });
       return sendView(chatId, await askRateView(names));
+    }
+    if (flow?.step === 'emprate') {
+      const rate = parseRate(text);
+      if (!Number.isFinite(rate)) return sendView(chatId, { text: 'Số tiền không hợp lệ. Gửi lại, ví dụ <code>230000</code> hoặc <code>230k</code>.' });
+      await store.delState(flowKey(chatId));
+      return sendView(chatId, await setEmpRate(flow.id, rate));
     }
     if (flow?.step === 'rate') {
       const rate = parseRate(text);
@@ -266,6 +313,19 @@ export function createBot(store, { token, allowedIds }) {
         else {
           await editView(msg, { text: 'Dùng giá mặc định.' });
           await createEmployees(msg.chat.id, flow.names, null);
+        }
+      } else if (kind === 'g') {
+        await store.setState(flowKey(msg.chat.id), { step: 'emprate', id: Number(a) });
+        await editView(msg, await askEmpRateView(Number(a)));
+      } else if (kind === 'gd') {
+        await store.delState(flowKey(msg.chat.id));
+        await editView(msg, await setEmpRate(Number(a), null));
+      } else if (kind === 'gs') {
+        const s = await store.session(Number(a));
+        if (!s || !s.open) toast = 'Ca này đã kết thúc. Sửa giá trên web nếu cần.';
+        else {
+          await store.updateSession(s.id, { startAt: s.startAt, endAt: null, rate: Number(b) });
+          await editView(msg, await cardView(s.employeeId, `✅ Ca đang chạy đã tính theo giá ${fmtVnd(Number(b))}/giờ.`));
         }
       } else if (kind === 'dl') {
         await editView(msg, await deleteListView());
