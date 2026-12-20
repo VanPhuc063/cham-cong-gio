@@ -6,6 +6,11 @@ const hm = (ms) => {
   const m = Math.floor(Math.max(0, ms) / 60000);
   return `${Math.floor(m / 60)}h${pad(m % 60)}`;
 };
+// "1h18 (1,3 giờ)": thêm số giờ thập phân để đối chiếu với đơn giá cho dễ
+const hmh = (ms) => {
+  const h = (Math.floor(Math.max(0, ms) / 60000) / 60).toLocaleString('vi-VN', { maximumFractionDigits: 2 });
+  return `${hm(ms)} (${h} giờ)`;
+};
 const clockStr = (ms) => {
   const d = new Date(ms);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -154,7 +159,7 @@ function renderToday() {
       const sess = e.sessions
         .map(
           (s) => `<div class="sess"><span class="t">${clockStr(s.startAt)} → ${s.open ? 'đang làm' : clockStr(s.endAt)}
-            · <span data-sms="${s.id}">${hm(s.ms)}</span> × ${vnd(s.rate)}/giờ = <b class="smoney" data-smoney="${s.id}">${vnd(s.open ? moneyOf(s.ms, s.rate) : s.money ?? moneyOf(s.ms, s.rate))}</b></span>
+            · <span data-sms="${s.id}">${hmh(s.ms)}</span> × ${vnd(s.rate)}/giờ = <b class="smoney" data-smoney="${s.id}">${vnd(s.open ? moneyOf(s.ms, s.rate) : s.money ?? moneyOf(s.ms, s.rate))}</b></span>
             <button class="sm" data-edit="${s.id}">Sửa</button></div>`,
         )
         .join('');
@@ -211,7 +216,7 @@ function tick() {
     for (const s of e.sessions) {
       if (!s.open) continue;
       const el = row.querySelector(`[data-sms="${s.id}"]`);
-      if (el) el.textContent = hm(n - s.startAt);
+      if (el) el.textContent = hmh(n - s.startAt);
       const mo = row.querySelector(`[data-smoney="${s.id}"]`);
       if (mo) mo.textContent = vnd(moneyOf(Math.max(0, n - s.startAt), s.rate));
     }
@@ -388,7 +393,7 @@ $('#sessionForm').addEventListener('submit', async (ev) => {
   try {
     const s = await api('PATCH', `/api/sessions/${editing.id}`, { startAt, endAt, rate: $('#sRate').value.trim() });
     dlgS.close();
-    toast(s.open ? `Đã lưu · ${vnd(s.rate)}/giờ` : `Đã lưu · ${hm(s.ms)} × ${vnd(s.rate)}/giờ = ${vnd(s.money)}`);
+    toast(s.open ? `Đã lưu · ${vnd(s.rate)}/giờ` : `Đã lưu · ${hmh(s.ms)} × ${vnd(s.rate)}/giờ = ${vnd(s.money)}`);
     reloadCurrent();
   } catch (e) {
     $('#sError').textContent = e.message;
